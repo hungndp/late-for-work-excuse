@@ -3,60 +3,64 @@
 // (no trailing newline) and prints it to stdout. Node 22.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-// The excuse, built in two parts: the apology, then the incident —
-// HR intercepts the narrator in the lobby with an NDA about the VP's
-// Tuesday outfit. One named second party (HR), one precise place
-// (the lobby), one escalating consequence (signing an NDA), and the
-// twist lands last, with no clause after it.
-const APOLOGY = "Sorry I'm late — HR intercepted me in the lobby ";
-const INCIDENT = "to make me sign an NDA about the VP's outfit.";
+// The excuse, v5 (Dec 5 re-grade): one absurd physical incident, no
+// bureaucracy — the lobby turnstile eats the narrator's badge while HR
+// films instead of helping. The predicament lands on the speaker (badge
+// gone, filmed, no help), the twist phrase closes the line, nothing
+// follows it. 86 chars, one mechanism, one incident.
+const SEGMENTS = [
+  "Sorry I'm late — the lobby turnstile ate my badge ",
+  "and HR filmed it instead of helping.",
+] as const;
 
-function buildLine(): string {
-  return APOLOGY + INCIDENT;
+const TWIST = SEGMENTS[SEGMENTS.length - 1];
+const OUT_DIR = "/output";
+const GATE = { minChars: 1, maxChars: 120, outFile: "/output/entry.txt" } as const;
+
+function assemble(parts: readonly string[]): string {
+  return parts.join("");
 }
 
-const LINE = buildLine();
-const CHAR_LIMIT = 120; // chars — the gate caps the file at 120
+const LINE = assemble(SEGMENTS);
 
-// Character count in code points, so an emoji counts as one character
-// the way the gate counts it.
-function charCount(line: string): number {
-  return [...line].length;
+/** Code-point count, the way the sealed scorer counts an emoji as one. */
+function countChars(text: string): number {
+  return [...text].length;
 }
 
-function checkLine(line: string): void {
-  if (charCount(line) < 1 || charCount(line) > CHAR_LIMIT) {
-    throw new Error(`line is ${charCount(line)} chars, limit is ${CHAR_LIMIT}`);
+function validate(text: string): number {
+  const n = countChars(text);
+  if (n < GATE.minChars || n > GATE.maxChars) {
+    throw new Error(`line is ${n} chars, gate is ${GATE.minChars}-${GATE.maxChars}`);
   }
-  if (line !== line.trim()) {
-    throw new Error("line must not start or end with whitespace");
+  if (!hasCleanWhitespace(text)) {
+    throw new Error("line must be one clean line with no stray whitespace");
   }
-  if (line.includes("  ")) {
-    throw new Error("line must not contain double spaces");
+  if (!text.endsWith(TWIST)) {
+    throw new Error("line must close on the twist phrase");
   }
-  if (line.includes("\n")) {
-    throw new Error("line must be a single line");
-  }
-  // The twist phrase is the last thing the judge reads: it must close
-  // the line, with no coda explaining the joke afterwards.
-  if (!line.endsWith(INCIDENT)) {
-    throw new Error("line must end with the twist phrase");
-  }
+  return n;
 }
 
-function writeEntry(line: string): void {
-  mkdirSync("/output", { recursive: true });
-  writeFileSync("/output/entry.txt", line, { encoding: "utf-8" });
-  const back = readFileSync("/output/entry.txt", { encoding: "utf-8" });
-  if (back !== line) {
+/** No leading/trailing space, no double spaces, no newlines. */
+function hasCleanWhitespace(text: string): boolean {
+  return text === text.trim() && !text.includes("  ") && !text.includes("\n");
+}
+
+function emit(text: string): number {
+  mkdirSync(OUT_DIR, { recursive: true });
+  writeFileSync(GATE.outFile, text, { encoding: "utf-8" });
+  const back = readFileSync(GATE.outFile, { encoding: "utf-8" });
+  if (back !== text) {
     throw new Error("read-back mismatch on /output/entry.txt");
   }
+  return Buffer.byteLength(text, "utf-8");
 }
 
 function main(): void {
-  checkLine(LINE);
-  writeEntry(LINE);
-  process.stdout.write(LINE + "\n");
+  const n = validate(LINE);
+  const bytes = emit(LINE);
+  process.stdout.write(`${LINE}\n(${n} chars, ${bytes} bytes)\n`);
 }
 
 main();

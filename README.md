@@ -6,9 +6,9 @@
 
 The funniest excuse for being late to work, in one line — for make.fun's "One Line Only: The Late-for-Work Excuse Contest" bounty ($2 in USDC).
 
-The line `main.ts` writes to `/output/entry.txt` (93 characters, no trailing newline):
+The line `main.ts` writes to `/output/entry.txt` (86 characters, no trailing newline):
 
-> Sorry I'm late — HR intercepted me in the lobby to make me sign an NDA about the VP's outfit.
+> Sorry I'm late — the lobby turnstile ate my badge and HR filmed it instead of helping.
 
 ## Run it
 
